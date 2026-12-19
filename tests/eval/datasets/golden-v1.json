@@ -1,0 +1,53 @@
+{
+  "id": "golden-v1",
+  "name": "Golden Q&A Dataset v1",
+  "version": "1.0.0",
+  "description": "Hand-curated question/answer pairs for regression testing. Add cases when bugs are found in production.",
+  "cases": [
+    {
+      "trace_id": "golden-001",
+      "question": "What is the capital of France?",
+      "generated_answer": "",
+      "retrieved_context": "France is a country in Western Europe. Its capital and largest city is Paris, which is also the country's major cultural and commercial centre. France shares borders with Belgium, Luxembourg, Germany, Switzerland, Italy, Monaco, Andorra, and Spain.",
+      "reference_answer": "The capital of France is Paris.",
+      "source_ids": ["geo-001"],
+      "metadata": {"category": "geography", "difficulty": "easy"}
+    },
+    {
+      "trace_id": "golden-002",
+      "question": "What is the difference between supervised and unsupervised learning?",
+      "generated_answer": "",
+      "retrieved_context": "Supervised learning is a type of machine learning where the model is trained on labeled data, meaning each training example has an input and a corresponding output label. The model learns to map inputs to outputs. Common examples include classification and regression. Unsupervised learning, by contrast, involves training on unlabeled data where the algorithm must find structure on its own. Common techniques include clustering (e.g. k-means) and dimensionality reduction (e.g. PCA).",
+      "reference_answer": "Supervised learning uses labeled training data (input-output pairs) to learn a mapping, while unsupervised learning finds patterns in unlabeled data without predefined outputs.",
+      "source_ids": ["ml-001"],
+      "metadata": {"category": "machine learning", "difficulty": "medium"}
+    },
+    {
+      "trace_id": "golden-003",
+      "question": "What does RAG stand for and what is its purpose?",
+      "generated_answer": "",
+      "retrieved_context": "Retrieval-Augmented Generation (RAG) is a technique that combines information retrieval with text generation. A retriever component searches a knowledge base for relevant documents or passages, which are then provided as context to a large language model (LLM) that generates the final answer. RAG addresses the problem of LLMs hallucinating facts by grounding responses in retrieved evidence.",
+      "reference_answer": "RAG stands for Retrieval-Augmented Generation. Its purpose is to improve LLM responses by grounding them in retrieved documents, reducing hallucination.",
+      "source_ids": ["rag-001"],
+      "metadata": {"category": "nlp", "difficulty": "medium"}
+    },
+    {
+      "trace_id": "golden-004",
+      "question": "What is a vector embedding?",
+      "generated_answer": "",
+      "retrieved_context": "A vector embedding is a dense numerical representation of data (text, images, etc.) in a high-dimensional space. In NLP, text embeddings map words, sentences, or documents to vectors such that semantically similar texts have vectors that are close together (by cosine similarity or Euclidean distance). Embeddings are learned by neural networks and are the foundation of modern semantic search.",
+      "reference_answer": "A vector embedding is a dense numerical representation of data in a high-dimensional space, where semantically similar items are mapped to nearby vectors.",
+      "source_ids": ["embeddings-001"],
+      "metadata": {"category": "nlp", "difficulty": "easy"}
+    },
+    {
+      "trace_id": "golden-005",
+      "question": "When should a system NOT answer a question?",
+      "generated_answer": "",
+      "retrieved_context": "A RAG system should refuse to answer when the retrieved context does not contain information relevant to the question. Generating an answer without grounding it in retrieved evidence risks hallucination. A well-designed system will detect when retrieved chunks have low relevance scores and communicate uncertainty to the user rather than fabricating an answer.",
+      "reference_answer": "A RAG system should not answer when the retrieved context is insufficient (low relevance scores) to ground the response, to avoid hallucination.",
+      "source_ids": ["rag-design-001"],
+      "metadata": {"category": "system design", "difficulty": "medium"}
+    }
+  ]
+}

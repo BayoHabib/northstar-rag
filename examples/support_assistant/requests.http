@@ -1,0 +1,31 @@
+### Health
+GET http://127.0.0.1:8000/health
+
+### Ask a support question
+POST http://127.0.0.1:8000/qa/answer
+Content-Type: application/json
+
+{
+  "question": "Can I exchange hiking boots for a different size?",
+  "session_id": "demo-session",
+  "top_k": 5
+}
+
+### Streaming is disabled for support_assistant and should return 404
+POST http://127.0.0.1:8000/qa/stream
+Content-Type: application/json
+
+{
+  "question": "Can you stream this answer?"
+}
+
+### Submit feedback with the trace_id returned by /qa/answer
+POST http://127.0.0.1:8000/qa/feedback
+Content-Type: application/json
+
+{
+  "trace_id": "replace-with-answer-trace-id",
+  "rating": 5,
+  "comment": "Grounded and useful.",
+  "reviewer_id": "demo-reviewer"
+}

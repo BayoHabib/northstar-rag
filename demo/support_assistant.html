@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support Assistant Demo</title>
+  <style>
+    :root {
+      --ink: #182020;
+      --muted: #536161;
+      --line: #cfd8d6;
+      --surface: #ffffff;
+      --page: #f4f7f7;
+      --teal: #0f766e;
+      --teal-dark: #0b4f4a;
+      --rose: #b8325a;
+      --leaf: #6d8f31;
+      --focus: #1d9a8a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: var(--page);
+      letter-spacing: 0;
+    }
+
+    main {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+    }
+
+    .context {
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .context img {
+      width: 100%;
+      height: 230px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .context-content {
+      padding: 28px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 30px;
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 16px;
+    }
+
+    .status {
+      display: grid;
+      gap: 10px;
+      margin-top: 24px;
+      padding: 0;
+      list-style: none;
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .status li {
+      border-left: 4px solid var(--teal);
+      padding: 8px 0 8px 12px;
+      background: #eef7f5;
+    }
+
+    .workspace {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+    }
+
+    .bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .bar label {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .bar input {
+      width: min(420px, 52vw);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--ink);
+      background: #fbfdfd;
+    }
+
+    .conversation {
+      padding: 28px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .message {
+      max-width: 820px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 16px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      border-color: #aad5cf;
+      background: #ecf8f5;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+    }
+
+    .message.error {
+      border-color: #e3a2b5;
+      background: #fff0f4;
+    }
+
+    .sources {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .composer {
+      padding: 18px 24px 24px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .samples {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button.secondary {
+      background: #fff;
+      color: var(--teal-dark);
+      border-color: var(--line);
+    }
+
+    button.feedback {
+      background: var(--rose);
+    }
+
+    button:focus,
+    input:focus,
+    textarea:focus {
+      outline: 3px solid rgba(29, 154, 138, 0.26);
+      outline-offset: 2px;
+    }
+
+    .ask-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+    }
+
+    textarea {
+      min-height: 58px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px;
+      font: inherit;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .feedback-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0;
+    }
+
+    @media (max-width: 820px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .context {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .context img {
+        height: 170px;
+      }
+
+      .context-content,
+      .conversation,
+      .composer {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .workspace {
+        min-height: auto;
+      }
+
+      .bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .bar input {
+        width: 100%;
+      }
+
+      .ask-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <aside class="context">
+      <img src="https://images.unsplash.com/photo-1553877522-43269d4ea984?auto=format&fit=crop&w=1100&q=80" alt="Support team working at a desk">
+      <div class="context-content">
+        <h1>Northstar Support</h1>
+        <p>Ask about shipping, returns, exchanges, damaged items, warranty coverage, account access, or billing.</p>
+        <ul class="status">
+          <li>Profile: support_assistant</li>
+          <li>Streaming: disabled</li>
+          <li>Feedback: enabled</li>
+          <li>Answers: structured by prompt</li>
+        </ul>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <div class="bar">
+        <label for="apiBase">API base URL</label>
+        <input id="apiBase" value="http://127.0.0.1:8000" autocomplete="off">
+      </div>
+
+      <div id="conversation" class="conversation" aria-live="polite">
+        <div class="message assistant">Ask a support question to see the RAG backend answer from the demo knowledge base.</div>
+      </div>
+
+      <form id="askForm" class="composer">
+        <div class="samples">
+          <button class="secondary" type="button" data-question="Can I exchange hiking boots for a different size?">Exchange boots</button>
+          <button class="secondary" type="button" data-question="My package says delivered but I did not receive it. What should I do?">Missing delivery</button>
+          <button class="secondary" type="button" data-question="What damage is covered by the one year warranty?">Warranty coverage</button>
+        </div>
+        <div class="ask-row">
+          <textarea id="question" required maxlength="2048">Can I exchange hiking boots for a different size?</textarea>
+          <button id="askButton" type="submit">Ask</button>
+        </div>
+        <div class="feedback-row">
+          <button id="positiveFeedback" class="feedback" type="button" disabled>Send positive feedback</button>
+          <p id="traceLine" class="small">No trace yet.</p>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const conversation = document.querySelector("#conversation");
+    const form = document.querySelector("#askForm");
+    const question = document.querySelector("#question");
+    const apiBase = document.querySelector("#apiBase");
+    const askButton = document.querySelector("#askButton");
+    const feedbackButton = document.querySelector("#positiveFeedback");
+    const traceLine = document.querySelector("#traceLine");
+    let lastTraceId = "";
+
+    function appendMessage(text, kind = "assistant", sources = []) {
+      const message = document.createElement("div");
+      message.className = `message ${kind}`;
+      message.textContent = text;
+      if (sources.length) {
+        const sourceBlock = document.createElement("div");
+        sourceBlock.className = "sources";
+        sourceBlock.textContent = `Sources: ${sources.map((s) => `${s.source_id} (${Math.round(s.relevance_score * 100)}%)`).join(", ")}`;
+        message.appendChild(sourceBlock);
+      }
+      conversation.appendChild(message);
+      conversation.scrollTop = conversation.scrollHeight;
+    }
+
+    function baseUrl() {
+      return apiBase.value.replace(/\/+$/, "");
+    }
+
+    async function askSupport(event) {
+      event.preventDefault();
+      const text = question.value.trim();
+      if (!text) return;
+
+      appendMessage(text, "user");
+      askButton.disabled = true;
+      feedbackButton.disabled = true;
+      traceLine.textContent = "Waiting for answer...";
+
+      try {
+        const response = await fetch(`${baseUrl()}/qa/answer`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({question: text, session_id: "support-demo", top_k: 5})
+        });
+        const body = await response.json();
+        if (!response.ok) {
+          throw new Error(body.detail || `Request failed with ${response.status}`);
+        }
+
+        lastTraceId = body.trace_id;
+        appendMessage(body.answer_text, "assistant", body.sources || []);
+        traceLine.textContent = `Trace: ${lastTraceId}`;
+        feedbackButton.disabled = false;
+      } catch (error) {
+        appendMessage(String(error.message || error), "error");
+        traceLine.textContent = "Request failed.";
+      } finally {
+        askButton.disabled = false;
+      }
+    }
+
+    async function sendFeedback() {
+      if (!lastTraceId) return;
+      feedbackButton.disabled = true;
+      try {
+        const response = await fetch(`${baseUrl()}/qa/feedback`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            trace_id: lastTraceId,
+            rating: 5,
+            comment: "Useful support demo answer.",
+            reviewer_id: "demo-ui"
+          })
+        });
+        if (!response.ok) {
+          const body = await response.json();
+          throw new Error(body.detail || `Feedback failed with ${response.status}`);
+        }
+        traceLine.textContent = `Feedback accepted for trace: ${lastTraceId}`;
+      } catch (error) {
+        traceLine.textContent = String(error.message || error);
+        feedbackButton.disabled = false;
+      }
+    }
+
+    form.addEventListener("submit", askSupport);
+    feedbackButton.addEventListener("click", sendFeedback);
+    document.querySelectorAll("[data-question]").forEach((button) => {
+      button.addEventListener("click", () => {
+        question.value = button.dataset.question;
+        question.focus();
+      });
+    });
+  </script>
+</body>
+</html>

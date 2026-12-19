@@ -1,0 +1,67 @@
+# OpenTelemetry Collector configuration for local development.
+# Receives spans from the API service and workers via OTLP gRPC,
+# and exports them to Jaeger for visualization.
+#
+# In production: replace jaeger exporter with your observability backend
+# (Grafana Tempo, Honeycomb, Datadog OTLP endpoint, etc.)
+# The collector config changes — the application code does not.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Batch spans before exporting for efficiency
+  batch:
+    timeout: 5s
+    send_batch_size: 512
+
+  # Add resource attributes for service identification
+  resource:
+    attributes:
+      - key: deployment.environment
+        value: development
+        action: upsert
+
+  # Memory limiter prevents OOM in the collector itself
+  memory_limiter:
+    check_interval: 5s
+    limit_mib: 256
+    spike_limit_mib: 64
+
+exporters:
+  # Jaeger for local trace visualization
+  otlp/jaeger:
+    endpoint: jaeger:14250
+    tls:
+      insecure: true
+
+  # Log spans to collector stdout (useful for debugging)
+  logging:
+    loglevel: warn     # set to "debug" to see all span details
+
+  # Prometheus metrics from the collector itself
+  prometheus:
+    endpoint: "0.0.0.0:8888"
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  pprof:
+    endpoint: 0.0.0.0:1777
+
+service:
+  extensions: [health_check, pprof]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, resource]
+      exporters: [otlp/jaeger, logging]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]

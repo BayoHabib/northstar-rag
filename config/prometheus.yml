@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    service: rag-system
+
+scrape_configs:
+  # dns_sd_configs resolves ALL IPs behind the Docker service name so every
+  # replica is scraped individually. Falls back gracefully to a single target
+  # when only one replica is running.
+  - job_name: rag_api
+    dns_sd_configs:
+      - names: ['api']
+        type: A
+        port: 8000
+        refresh_interval: 10s
+    metrics_path: /metrics/prometheus
+    scrape_interval: 10s

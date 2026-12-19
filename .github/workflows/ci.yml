@@ -1,0 +1,265 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHONPATH: src:config
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Static analysis and import contract enforcement
+  # ---------------------------------------------------------------------------
+  lint:
+    name: Lint & Import Contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dev dependencies
+        run: pip install ruff mypy pydantic pydantic-settings import-linter
+
+      - name: Ruff lint
+        run: ruff check src/ tests/ config/
+
+      - name: Ruff format check
+        run: ruff format --check src/ tests/ config/
+
+      - name: Mypy type check (domain + application only — no infra stubs needed)
+        run: |
+          mypy src/domain src/application src/evaluation \
+            --ignore-missing-imports \
+            --strict \
+            --python-version 3.11
+
+      - name: Import contract enforcement
+        run: |
+          # Inline contract check — doesn't require import-linter config install
+          python - << 'EOF'
+          import ast, os, sys
+
+          FORBIDDEN_IN_DOMAIN = [
+              'pydantic', 'fastapi', 'openai', 'anthropic',
+              'haystack', 'langgraph', 'opentelemetry', 'arize', 'mlflow'
+          ]
+          FORBIDDEN_IN_APP_EVAL = [
+              'fastapi', 'openai', 'anthropic',
+              'haystack', 'langgraph', 'opentelemetry', 'arize', 'mlflow'
+          ]
+
+          def check(filepath, forbidden):
+              with open(filepath) as f:
+                  try:
+                      tree = ast.parse(f.read())
+                  except SyntaxError:
+                      return []
+              violations = []
+              for node in ast.walk(tree):
+                  if isinstance(node, (ast.Import, ast.ImportFrom)):
+                      names = (
+                          [a.name for a in node.names]
+                          if isinstance(node, ast.Import)
+                          else [node.module or '']
+                      )
+                      for name in names:
+                          for bad in forbidden:
+                              if name and name.startswith(bad):
+                                  violations.append((filepath, name))
+              return violations
+
+          all_violations = []
+          for root, _, files in os.walk('src'):
+              for fname in files:
+                  if not fname.endswith('.py'):
+                      continue
+                  path = os.path.join(root, fname)
+                  rel = path.replace('src/', '')
+                  if rel.startswith('domain/') and 'ports' not in rel or rel == 'domain/__init__.py':
+                      all_violations += check(path, FORBIDDEN_IN_DOMAIN)
+                  if 'application/' in rel or ('evaluation/' in rel and 'infrastructure' not in rel):
+                      all_violations += check(path, FORBIDDEN_IN_APP_EVAL)
+
+          if all_violations:
+              print("IMPORT CONTRACT VIOLATIONS:")
+              for f, n in all_violations:
+                  print(f"  {f}: imports {n}")
+              sys.exit(1)
+          print(f"Import contracts OK — {len(list(os.walk('src')))} packages checked.")
+          EOF
+
+  # ---------------------------------------------------------------------------
+  # 2. Unit tests (no external services required)
+  # ---------------------------------------------------------------------------
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install project with dev dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Run unit tests
+        run: |
+          pytest tests/unit/ \
+            -v \
+            --tb=short
+
+  # ---------------------------------------------------------------------------
+  # 3. Integration tests (in-memory adapters only — no real services)
+  # ---------------------------------------------------------------------------
+  integration-tests:
+    name: Integration Tests (In-Memory)
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Run integration tests (no external services)
+        env:
+          OPENAI_API_KEY: sk-test-not-real
+        run: |
+          pytest tests/integration/ \
+            -v \
+            --tb=short \
+            -m "not integration"  # skip tests marked as requiring real services
+
+  # ---------------------------------------------------------------------------
+  # 4. Unified coverage — combines unit + integration to reflect the
+  #    project's real tested surface instead of only unit-tested modules.
+  # ---------------------------------------------------------------------------
+  coverage-report:
+    name: Unified Coverage
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install project with dev dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Run unified coverage (unit + integration)
+        env:
+          OPENAI_API_KEY: sk-test-not-real
+        run: |
+          pytest tests/unit tests/integration \
+            -v \
+            --tb=short \
+            --cov=src \
+            --cov=config \
+            --cov-report=term-missing \
+            --cov-report=xml
+
+      - name: Upload coverage report
+        uses: codecov/codecov-action@v4
+        if: always()
+        with:
+          fail_ci_if_error: false
+          files: ./coverage.xml
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage.xml
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # 5. Eval quality gate — runs against golden dataset with stub scorers
+  #    (no real LLM calls, so no API key required)
+  # ---------------------------------------------------------------------------
+  eval-quality-gate:
+    name: Eval Quality Gate
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests, coverage-report]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install \
+            pydantic pydantic-settings structlog tenacity \
+            pytest pytest-asyncio
+
+      - name: Run eval quality gate (dry-run — stub scorers)
+        run: |
+          python scripts/run_batch_eval.py \
+            --dataset golden-v1 \
+            --dry-run \
+            --output /tmp/eval-results.json
+
+      - name: Upload eval results artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: /tmp/eval-results.json
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # 6. Full eval with real LLM (runs on schedule or manual trigger only)
+  #    Requires OPENAI_API_KEY secret to be set in repo settings.
+  # ---------------------------------------------------------------------------
+  eval-with-llm:
+    name: Eval Quality Gate (Real LLM)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install all dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Run full eval quality gate
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python scripts/run_batch_eval.py \
+            --dataset golden-v1 \
+            --output /tmp/eval-full-results.json
+
+      - name: Upload eval results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-full-results
+          path: /tmp/eval-full-results.json
+          retention-days: 90

@@ -1,0 +1,14 @@
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.packaging-smoke/
+.test-deps/
+.uv-runner/
+.venv/
+__pycache__/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+docs/AUDIT*.md

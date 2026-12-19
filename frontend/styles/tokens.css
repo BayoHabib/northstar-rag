@@ -1,0 +1,245 @@
+/* Design Tokens v1 - Reference Implementation */
+/* CSS Variables for semantic theming and component styling */
+
+:root {
+  /* Color Palette - Semantic Roles */
+  --color-bg: #f6f7f4;
+  --color-surface: #ffffff;
+  --color-text: #1f2a1f;
+  --color-text-secondary: #5b665b;
+  --color-muted: #8a938a;
+  --color-border: #d7ddd4;
+  --color-border-light: #e8ede5;
+  
+  /* Brand & Semantic Colors */
+  --color-brand: #1f7a63;
+  --color-brand-strong: #145845;
+  --color-brand-light: #2d9d7a;
+  --color-brand-pale: #e8f5f0;
+  
+  --color-success: #1a8f4b;
+  --color-success-light: #e8f5ed;
+  
+  --color-warning: #b7791f;
+  --color-warning-light: #fef3e2;
+  
+  --color-error: #c53030;
+  --color-error-light: #fed7d7;
+  
+  --color-info: #2c5aa0;
+  --color-info-light: #ebf2ff;
+
+  /* Interaction States */
+  --focus-ring: 0 0 0 3px rgba(31, 122, 99, 0.35);
+  --focus-ring-error: 0 0 0 3px rgba(197, 48, 48, 0.35);
+  
+  --transition-default: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-subtle: 100ms ease-out;
+  
+  /* Border Radius */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 8px 24px rgba(21, 31, 24, 0.10);
+  --shadow-lg: 0 12px 48px rgba(21, 31, 24, 0.15);
+  --shadow-xl: 0 20px 64px rgba(21, 31, 24, 0.20);
+  --shadow-none: none;
+
+  /* Spacing Scale (4px base) */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* Typography */
+  --font-family-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+  --font-family-mono: 'SF Mono', 'Monaco', 'Cascadia Code', 'Roboto Mono', Consolas, monospace;
+  
+  /* Display: 48px / 56px line-height, 700 weight */
+  --font-size-display: 48px;
+  --font-line-height-display: 56px;
+  --font-weight-display: 700;
+  
+  /* H1: 36px / 44px, 700 */
+  --font-size-h1: 36px;
+  --font-line-height-h1: 44px;
+  --font-weight-h1: 700;
+  
+  /* H2: 30px / 38px, 650 */
+  --font-size-h2: 30px;
+  --font-line-height-h2: 38px;
+  --font-weight-h2: 650;
+  
+  /* H3: 24px / 32px, 650 */
+  --font-size-h3: 24px;
+  --font-line-height-h3: 32px;
+  --font-weight-h3: 650;
+  
+  /* H4: 20px / 28px, 650 */
+  --font-size-h4: 20px;
+  --font-line-height-h4: 28px;
+  --font-weight-h4: 650;
+  
+  /* Body: 16px / 24px, 400 */
+  --font-size-body: 16px;
+  --font-line-height-body: 24px;
+  --font-weight-body: 400;
+  
+  /* Body strong: 16px / 24px, 600 */
+  --font-size-body-strong: 16px;
+  --font-line-height-body-strong: 24px;
+  --font-weight-body-strong: 600;
+  
+  /* Caption: 14px / 20px, 400 */
+  --font-size-caption: 14px;
+  --font-line-height-caption: 20px;
+  --font-weight-caption: 400;
+  
+  /* Caption strong: 14px / 20px, 600 */
+  --font-size-caption-strong: 14px;
+  --font-line-height-caption-strong: 20px;
+  --font-weight-caption-strong: 600;
+  
+  /* Code: 14px / 20px, 500 */
+  --font-size-code: 14px;
+  --font-line-height-code: 20px;
+  --font-weight-code: 500;
+
+  /* Z-Index Scale */
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-tooltip: 1070;
+}
+
+/* High Contrast Theme (optional, can be toggled via class or media query) */
+@media (prefers-contrast: more) {
+  :root {
+    --color-text: #0a0f0a;
+    --color-text-secondary: #3d4a3d;
+    --color-muted: #6b7a6b;
+    --color-border: #b3bab0;
+  }
+}
+
+/* Dark Mode (future, placeholder) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Will be implemented in UX-P2 or P3 */
+  }
+}
+
+/* Typography Styles - Composable classes */
+.text-display {
+  font-size: var(--font-size-display);
+  line-height: var(--font-line-height-display);
+  font-weight: var(--font-weight-display);
+  font-family: var(--font-family-base);
+}
+
+.text-h1 {
+  font-size: var(--font-size-h1);
+  line-height: var(--font-line-height-h1);
+  font-weight: var(--font-weight-h1);
+  font-family: var(--font-family-base);
+}
+
+.text-h2 {
+  font-size: var(--font-size-h2);
+  line-height: var(--font-line-height-h2);
+  font-weight: var(--font-weight-h2);
+  font-family: var(--font-family-base);
+}
+
+.text-h3 {
+  font-size: var(--font-size-h3);
+  line-height: var(--font-line-height-h3);
+  font-weight: var(--font-weight-h3);
+  font-family: var(--font-family-base);
+}
+
+.text-h4 {
+  font-size: var(--font-size-h4);
+  line-height: var(--font-line-height-h4);
+  font-weight: var(--font-weight-h4);
+  font-family: var(--font-family-base);
+}
+
+.text-body {
+  font-size: var(--font-size-body);
+  line-height: var(--font-line-height-body);
+  font-weight: var(--font-weight-body);
+  font-family: var(--font-family-base);
+}
+
+.text-body-strong {
+  font-size: var(--font-size-body-strong);
+  line-height: var(--font-line-height-body-strong);
+  font-weight: var(--font-weight-body-strong);
+  font-family: var(--font-family-base);
+}
+
+.text-caption {
+  font-size: var(--font-size-caption);
+  line-height: var(--font-line-height-caption);
+  font-weight: var(--font-weight-caption);
+  font-family: var(--font-family-base);
+}
+
+.text-caption-strong {
+  font-size: var(--font-size-caption-strong);
+  line-height: var(--font-line-height-caption-strong);
+  font-weight: var(--font-weight-caption-strong);
+  font-family: var(--font-family-base);
+}
+
+.text-code {
+  font-size: var(--font-size-code);
+  line-height: var(--font-line-height-code);
+  font-weight: var(--font-weight-code);
+  font-family: var(--font-family-mono);
+}
+
+/* Base text color */
+body, html {
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  font-family: var(--font-family-base);
+}
+
+/* Ensure focus rings are visible */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* WCAG AA minimum contrast helper classes */
+.contrast-aa {
+  color: var(--color-text);
+  background-color: var(--color-surface);
+}
+
+.contrast-aa-inverse {
+  color: var(--color-surface);
+  background-color: var(--color-text);
+}

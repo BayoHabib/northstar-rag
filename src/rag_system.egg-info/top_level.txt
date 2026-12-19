@@ -1,0 +1,6 @@
+api
+application
+domain
+evaluation
+infrastructure
+workers
